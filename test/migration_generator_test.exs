@@ -67,6 +67,7 @@ defmodule AshMysql.MigrationGeneratorTest do
       defposts do
         mysql do
           migration_types(second_title: {:varchar, 16})
+          identity_field_sizes(title: [title: 191], thing: [title: 100, second_title: 16])
           migration_defaults(title_with_default: "\"fred\"")
         end
 
@@ -136,11 +137,12 @@ defmodule AshMysql.MigrationGeneratorTest do
       assert file_contents =~ ~S[add :second_title, :varchar, size: 16]
 
       # the migration creates unique_indexes based on the identities of the resource
-      assert file_contents =~ ~S{create unique_index(:posts, [:title], name: "posts_title_index")}
+      assert file_contents =~
+               ~S{create unique_index(:posts, ["title(191)"], name: "posts_title_index")}
 
       # the migration creates unique_indexes based on the identities of the resource
       assert file_contents =~
-               ~S{create unique_index(:posts, [:title, :second_title], name: "posts_thing_index")}
+               ~S{create unique_index(:posts, ["title(100)", "second_title(16)"], name: "posts_thing_index")}
 
       # the migration creates unique_indexes using the `source` on the attributes of the identity on the resource
       assert file_contents =~

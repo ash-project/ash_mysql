@@ -256,6 +256,15 @@ defmodule AshMysql.DataLayer do
         A keyword list of identity names to the unique index name that they should use when being managed by the migration generator.
         """
       ],
+      identity_field_sizes: [
+        type: :keyword_list,
+        default: [],
+        doc: """
+        A keyword list of identity names to keyword lists of attribute names and MySQL index prefix lengths.
+        For example, `identity_field_sizes(title: [title: 191], composite: [first_name: 100, last_name: 80])`.
+        Unconfigured identity fields are indexed in full.
+        """
+      ],
       foreign_key_names: [
         type: {:list, {:or, [{:tuple, [:atom, :string]}, {:tuple, [:string, :string]}]}},
         default: [],

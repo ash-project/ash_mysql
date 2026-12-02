@@ -89,6 +89,11 @@ defmodule AshMysql.DataLayer.Info do
     Extension.get_opt(resource, [:mysql], :identity_index_names, [], true)
   end
 
+  @doc "The configured MySQL prefix lengths for fields in identity indexes"
+  def identity_field_sizes(resource) do
+    Extension.get_opt(resource, [:mysql], :identity_field_sizes, [], true)
+  end
+
   @doc "Identities not to include in the migrations"
   def skip_identities(resource) do
     Extension.get_opt(resource, [:mysql], :skip_identities, [], true)
