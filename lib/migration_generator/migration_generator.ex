@@ -2224,6 +2224,7 @@ defmodule AshMysql.MigrationGenerator do
 
   defp identities(resource) do
     identity_index_names = AshMysql.DataLayer.Info.identity_index_names(resource)
+    identity_field_sizes = AshMysql.DataLayer.Info.identity_field_sizes(resource)
 
     resource
     |> Ash.Resource.Info.identities()
@@ -2256,13 +2257,34 @@ defmodule AshMysql.MigrationGenerator do
     end)
     |> Enum.sort_by(& &1.name)
     |> Enum.map(&Map.take(&1, [:name, :keys]))
-    |> Enum.map(fn %{keys: keys} = identity ->
+    |> Enum.map(fn %{keys: keys, name: name} = identity ->
+      field_sizes = Keyword.get(identity_field_sizes, name, [])
+
+      Enum.each(field_sizes, fn {field, size} ->
+        unless field in keys do
+          raise ArgumentError,
+                "identity_field_sizes for #{inspect(name)} refers to #{inspect(field)}, " <>
+                  "which is not one of its fields: #{inspect(keys)}"
+        end
+
+        unless is_integer(size) and size > 0 do
+          raise ArgumentError,
+                "identity_field_sizes for #{inspect(name)} must use positive integer prefix lengths, " <>
+                  "got #{inspect(size)} for #{inspect(field)}"
+        end
+      end)
+
       %{
         identity
         | keys:
             Enum.map(keys, fn key ->
               attribute = Ash.Resource.Info.attribute(resource, key)
-              attribute.source || attribute.name
+              source = attribute.source || attribute.name
+
+              case Keyword.fetch(field_sizes, key) do
+                {:ok, size} -> "#{source}(#{size})"
+                :error -> source
+              end
             end)
       }
     end)
